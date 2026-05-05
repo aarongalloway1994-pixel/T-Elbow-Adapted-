@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Batman Arkham">
+<meta name="theme-color" content="#0a0a0a">
+<title>🦇 Batman Arkham Programme</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --accent: #f5c518;
+    --accent2: #e6a800;
+    --red: #e53935;
+    --green: #43a047;
+    --text: #f0f0f0;
+    --muted: #888;
+    --border: #2a2a2a;
+    --radius: 12px;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* NAV */
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(10,10,10,0.95); backdrop-filter: blur(12px); padding: calc(var(--safe-top) + 12px) 16px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .topbar-title { font-size: 18px; font-weight: 700; color: var(--accent); flex: 1; }
+  .topbar-sub { font-size: 11px; color: var(--muted); }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; background: rgba(10,10,10,0.97); backdrop-filter: blur(12px); border-top: 1px solid var(--border); display: flex; padding-bottom: var(--safe-bottom); }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 4px 8px; background: none; border: none; color: var(--muted); font-size: 10px; gap: 4px; cursor: pointer; transition: color 0.2s; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* PAGES */
+  .page { display: none; padding: calc(var(--safe-top) + 70px) 16px calc(var(--safe-bottom) + 74px); min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden; }
+  .card-header { padding: 14px 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .card-header:active { background: var(--surface2); }
+  .card-title { font-size: 15px; font-weight: 600; flex: 1; }
+  .card-badge { background: var(--accent); color: #000; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; }
+  .card-body { padding: 0 16px 16px; display: none; }
+  .card-body.open { display: block; }
+  .chevron { transition: transform 0.25s; color: var(--muted); flex-shrink: 0; }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* PHASE TABS */
+  .phase-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .phase-tab { flex: 1; padding: 10px; text-align: center; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .phase-tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  /* SESSION HEADER */
+  .session-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 8px; font-weight: 700; }
+  .day-chip { display: inline-block; background: var(--surface2); border-radius: 6px; padding: 3px 9px; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+
+  /* EXERCISE ROW */
+  .exercise-item { background: var(--surface2); border-radius: 10px; margin-bottom: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .exercise-header { padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .exercise-header:active { opacity: 0.75; }
+  .ex-num { background: var(--accent); color: #000; font-size: 11px; font-weight: 800; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .ex-name { font-size: 14px; font-weight: 600; flex: 1; line-height: 1.3; }
+  .ex-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .ex-tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-right: 4px; margin-top: 4px; font-weight: 600; }
+  .tag-modified { background: #1a3a1a; color: #6fcf6f; }
+  .tag-replaces { background: #3a1a1a; color: #e07070; }
+  .tag-unchanged { background: #1a2a3a; color: #6fa8cf; }
+  .tag-rehab { background: #3a2a00; color: var(--accent); }
+
+  /* EXERCISE DETAIL */
+  .exercise-detail { padding: 12px 14px; border-top: 1px solid var(--border); display: none; }
+  .exercise-detail.open { display: block; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .detail-cell { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+  .detail-cell-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .detail-cell-val { font-size: 14px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+  .detail-note { font-size: 12px; color: var(--muted); line-height: 1.5; padding: 8px 10px; background: var(--bg); border-radius: 8px; margin-bottom: 10px; }
+  .detail-note strong { color: var(--text); }
+
+  /* MEDIA SECTION */
+  .media-section { margin-top: 10px; }
+  .media-section-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-weight: 600; }
+  .media-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .media-thumb { position: relative; width: 80px; height: 80px; border-radius: 8px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
+  .media-thumb img, .media-thumb video { width: 100%; height: 100%; object-fit: cover; }
+  .media-thumb-del { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; background: var(--red); border-radius: 50%; border: none; color: white; font-size: 11px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; font-weight: 700; }
+  .media-thumb-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.4); }
+  .upload-btn { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 14px; color: var(--muted); font-size: 12px; cursor: pointer; width: 100%; justify-content: center; }
+  .upload-btn:active { background: var(--surface2); }
+  .upload-btn svg { width: 16px; height: 16px; }
+  input[type=file] { display: none; }
+
+  /* RULES TABLE */
+  .rules-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rules-table th { text-align: left; padding: 8px 10px; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  .rules-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .rules-table tr:last-child td { border-bottom: none; }
+  .rules-table td:first-child { font-weight: 600; color: var(--text); width: 38%; }
+  .rules-table td:last-child { color: var(--muted); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 999; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal-content { max-width: 100%; max-height: 90vh; border-radius: 12px; overflow: hidden; }
+  .modal-content img, .modal-content video { max-width: 100%; max-height: 85vh; display: block; border-radius: 8px; }
+  .modal-close { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.15); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+  /* PROGRESS/RECOVERY */
+  .section-title { font-size: 13px; font-weight: 700; color: var(--accent); margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .recovery-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .recovery-item:last-child { border-bottom: none; }
+  .recovery-item span { flex: 1; font-size: 13px; }
+
+  /* SEARCH */
+  .search-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; width: 100%; margin-bottom: 14px; outline: none; }
+  .search-bar:focus { border-color: var(--accent); }
+
+  /* SETTINGS */
+  .setting-row { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { flex: 1; }
+  .setting-label-title { font-size: 14px; font-weight: 600; }
+  .setting-label-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .pill-btn { padding: 7px 16px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .pill-btn.danger { background: #3a1a1a; color: var(--red); border-color: var(--red); }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: calc(var(--safe-bottom) + 80px); left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface2); color: var(--text); padding: 10px 20px; border-radius: 20px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 9999; white-space: nowrap; border: 1px solid var(--border); pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* WARNING BANNER */
+  .warning-banner { background: #1a1200; border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; line-height: 1.6; }
+  .warning-banner strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="topbar-title">🦇 Batman Arkham</div>
+    <div class="topbar-sub">Tennis Elbow Adapted Programme</div>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div id="page-home" class="page active">
+  <div class="warning-banner">
+    <strong>⚠️ Universal Rules Apply</strong> — Neutral grip always · No lock-out under load · Pain scale 0–3/10 only · Slow eccentrics (3–4s) · Ice 10–15 min post-session · Rehab finisher every session
+  </div>
+  <div class="phase-tabs">
+    <div class="phase-tab active" onclick="setPhase(1,this)">Phase 1 (Months 1–3)</div>
+    <div class="phase-tab" onclick="setPhase(2,this)">Phase 2 (Hypertrophy)</div>
+  </div>
+  <div id="sessions-container"></div>
+</div>
+
+<div id="page-search" class="page">
+  <input type="text" class="search-bar" placeholder="🔍 Search exercises..." id="search-input" oninput="doSearch(this.value)">
+  <div id="search-results"></div>
+</div>
+
+<div id="page-rules" class="page">
+  <div class="section-title">Universal Adaptation Rules</div>
+  <div class="card"><div class="card-body open" style="padding:14px 16px">
+    <table class="rules-table">
+      <tr><th>Rule</th><th>Detail</th></tr>
+      <tr><td>Neutral grip always</td><td>Palms facing each other — eliminates wrist extension load on lateral epicondyle</td></tr>
+      <tr><td>No lock-out under load</td><td>Stop 10–15° short of full elbow extension on all pressing & pushing movements</td></tr>
+      <tr><td>Reduce loads 20–25%</td><td>From previous working weights until fully pain-free</td></tr>
+      <tr><td>Pain scale</td><td>0–3/10 discomfort = acceptable & often therapeutic. 4+/10 = stop immediately</td></tr>
+      <tr><td>Slow eccentrics</td><td>3–4 second lowering phase on all movements — stimulates tendon repair</td></tr>
+      <tr><td>Ice post-session</td><td>10–15 minutes on the elbow after every session, cloth-wrapped</td></tr>
+      <tr><td>Rehab finisher</td><td>Eccentric wrist extension protocol closes every single session</td></tr>
+    </table>
+  </div></div>
+
+  <div class="section-title">Adaptation Reference</div>
+  <div class="card"><div class="card-body open" style="padding:14px 16px">
+    <table class="rules-table">
+      <tr><th>Original</th><th>Substitute</th></tr>
+      <tr><td>Barbell overhand grip</td><td>Dumbbell/cable, neutral grip</td></tr>
+      <tr><td>Incline/Flat Barbell Press</td><td>Neutral grip incline/flat DB press</td></tr>
+      <tr><td>Barbell Back Squat</td><td>Goblet squat or leg press</td></tr>
+      <tr><td>Barbell Romanian Deadlift</td><td>Dumbbell RDL (palms facing body)</td></tr>
+      <tr><td>Barbell/EZ-Bar Shrug</td><td>Dumbbell shrug (neutral grip)</td></tr>
+      <tr><td>Barbell Rack Pull</td><td>Trap bar or dumbbell rack pull</td></tr>
+      <tr><td>Wide Grip Pull-Up</td><td>Neutral grip pull-up / lat pulldown</td></tr>
+      <tr><td>EZ-Bar Curl (any)</td><td>Supinated dumbbell curl</td></tr>
+      <tr><td>Barbell/Reverse Wrist Curl</td><td>Eccentric wrist extension protocol</td></tr>
+      <tr><td>Skull Crusher</td><td>Rope pushdown</td></tr>
+      <tr><td>Overhead Tricep Extension</td><td>Tricep kickback</td></tr>
+      <tr><td>V-Bar Pushdown</td><td>Rope pushdown (neutral grip)</td></tr>
+      <tr><td>Hanging Leg Raise</td><td>Lying / captain's chair leg raise</td></tr>
+      <tr><td>Arnold Press</td><td>Neutral grip seated DB press</td></tr>
+      <tr><td>Farmer's Carry (heavy)</td><td>40–50% load + wrist wraps</td></tr>
+    </table>
+  </div></div>
+</div>
+
+<div id="page-settings" class="page">
+  <div class="section-title">App Settings</div>
+  <div class="card"><div class="card-body open" style="padding:14px 16px">
+    <div class="setting-row">
+      <div class="setting-label">
+        <div class="setting-label-title">Media Storage</div>
+        <div class="setting-label-sub" id="storage-info">Calculating...</div>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div class="setting-label-title">Clear All Media</div>
+        <div class="setting-label-sub">Remove all uploaded images & videos</div>
+      </div>
+      <button class="pill-btn danger" onclick="clearAllMedia()">Clear</button>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div class="setting-label-title">Export Data</div>
+        <div class="setting-label-sub">Download exercise data as JSON</div>
+      </div>
+      <button class="pill-btn" onclick="exportData()">Export</button>
+    </div>
+  </div></div>
+
+  <div class="section-title">Add to Home Screen</div>
+  <div class="card"><div class="card-body open" style="padding:14px 16px">
+    <div style="font-size:13px;line-height:1.7;color:var(--muted)">
+      <strong style="color:var(--text)">iOS Safari:</strong><br>
+      1. Tap the Share icon (box with arrow up)<br>
+      2. Scroll down and tap <strong style="color:var(--accent)">"Add to Home Screen"</strong><br>
+      3. Tap "Add" in the top right<br><br>
+      The app will then open fullscreen, independent of Safari, with no address bar.
+    </div>
+  </div></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="showPage('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Programme
+  </button>
+  <button class="nav-btn" id="nav-search" onclick="showPage('search')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Search
+  </button>
+  <button class="nav-btn" id="nav-rules" onclick="showPage('rules')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    Rules
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="showPage('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Settings
+  </button>
+</div>
+
+<!-- MEDIA VIEWER MODAL -->
+<div class="modal-overlay" id="media-modal" onclick="closeModal(event)">
+  <button class="modal-close" onclick="closeMediaModal()">✕</button>
+  <div class="modal-content" id="modal-inner"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// PROGRAMME DATA
+// ═══════════════════════════════════════════════════════════════
+const PROGRAMME = {
+  1: [
+    {
+      day: "Monday", focus: "Chest & Triceps",
+      warmup: [
+        "Band Pull-Aparts — 2 x 15",
+        "Wide-Hand Modified Incline Push-Up — 2 x 10",
+        "Arm Circles — 2 x 10 each direction",
+        "Scapular Push-Ups — 1 x 15",
+        "Wrist Extensor Stretch — 1 x 30s each arm",
+        "Pronation / Supination with 1kg DB — 1 x 15 each arm"
+      ],
+      exercises: [
+        { id:"p1_m_1", num:"1", name:"Neutral Grip Incline Dumbbell Press (30–45°)", sets:"5", reps:"8-10", tempo:"3-0-1-0", rest:"120s", tag:"replaces", tagText:"Replaces: Incline Barbell Bench Press", note:"Palms face each other — zero wrist extension load. Do NOT lock out — stop 10–15° short." },
+        { id:"p1_m_2", num:"2", name:"45° Incline Dumbbell Press — Neutral/Hammer Grip", sets:"4", reps:"10-12", tempo:"3-0-1-0", rest:"90s", tag:"modified", tagText:"Modified: Neutral grip", note:"Reduce weight 20–25% vs previous loads." },
+        { id:"p1_m_3", num:"3", name:"Flat Dumbbell Floor Press — Neutral Grip", sets:"3", reps:"10-12", tempo:"3-0-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Flat DB Press on bench", note:"Floor stops elbow at 90° — removes painful end-range stretch. Lie flat, feet down, press from triceps-touching-floor position." },
+        { id:"p1_m_4", num:"4", name:"High-to-Low Cable Fly", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Shoulder-dominant, minimal elbow involvement." },
+        { id:"p1_m_5", num:"5", name:"Neutral Grip Seated Dumbbell Shoulder Press", sets:"4", reps:"8-10", tempo:"3-0-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Seated Military Barbell Press", note:"Palms face inward throughout — eliminates wrist extension. Do NOT lock out overhead." },
+        { id:"p1_m_6", num:"6", name:"Rope Cable Pushdown — Neutral Grip", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"replaces", tagText:"Replaces: V-Bar Pushdown", note:"Split rope at bottom — full lateral head activation. Elbows pinned to sides, no lock-out at bottom." },
+        { id:"p1_m_7", num:"7", name:"Dumbbell Tricep Kickback", sets:"3", reps:"12-15 each", tempo:"2-0-1-2", rest:"60s", tag:"replaces", tagText:"Replaces: Weighted Parallel Bar Dips", note:"Elbow stays at 90° and FIXED — only forearm moves. 2s slow eccentric — therapeutic loading on lateral epicondyle." },
+        { id:"p1_m_8", num:"8", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Forearm resting on thigh, palm down, wrist off the edge. Lift wrist (1s) — lower VERY slowly (4s). Load: 1–2kg. Mild discomfort under 3/10 is therapeutic." }
+      ],
+      recovery: ["Wrist Extensor Stretch — 2 x 30s each arm","Pec Doorjamb Stretch — 2 x 30s each side","ICE elbow — 10–15 minutes post session","REMOVE: Tricep overhead stretch"]
+    },
+    {
+      day: "Tuesday", focus: "Back, Biceps & Traps",
+      warmup: [
+        "Band Pull-Aparts — 2 x 15",
+        "Hanging Scapular Depressions (neutral grip handles) — 2 x 10",
+        "Cat-Cow — 2 x 10",
+        "Light Face Pulls — 1 x 20",
+        "Wrist Extensor Stretch — 1 x 30s each arm"
+      ],
+      exercises: [
+        { id:"p1_t_1", num:"1", name:"Neutral Grip Pull-Up (parallel/rotating handles)", sets:"5", reps:"8-10", tempo:"3-0-1-0", rest:"120s", tag:"replaces", tagText:"Replaces: Wide Grip Pull-Ups", note:"If neutral bar unavailable: Neutral Grip Lat Pulldown. Progression: Add weight belt when 10 reps achieved cleanly." },
+        { id:"p1_t_2", num:"2", name:"Straight Arm Cable Pulldown", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"90s", tag:"unchanged", tagText:"Unchanged", note:"Shoulder dominant, minimal elbow load." },
+        { id:"p1_t_3", num:"3", name:"Dumbbell Shrug — Neutral Grip", sets:"4", reps:"12-15", tempo:"2-2-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Barbell Shrug", note:"Palms face body throughout — 2s hold at top. Reduce load vs barbell equivalent." },
+        { id:"p1_t_4", num:"4", name:"Trap Bar Rack Pull / Dumbbell Rack Pull", sets:"3", reps:"6-8", tempo:"2-0-1-0", rest:"120s", tag:"replaces", tagText:"Replaces: Barbell Rack Pull", note:"Use trap bar for neutral grip OR dumbbells held at sides. If trap bar unavailable: Cable Deadlift with rope attachment. Use lifting straps." },
+        { id:"p1_t_5", num:"5", name:"Seated Cable Row — Neutral V-Bar Attachment", sets:"4", reps:"8-10", tempo:"3-0-1-1", rest:"120s", tag:"replaces", tagText:"Replaces: 45° Bent-Over Barbell Row", note:"V-bar = neutral grip throughout, same back thickness stimulus." },
+        { id:"p1_t_6", num:"6", name:"Single-Arm Dumbbell Row", sets:"3", reps:"10-12 each", tempo:"2-0-1-1", rest:"90s", tag:"unchanged", tagText:"Unchanged", note:"Naturally neutral grip." },
+        { id:"p1_t_7", num:"7", name:"Rope Face Pulls", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Neutral grip, shoulder/rear delt dominant." },
+        { id:"p1_t_8", num:"8", name:"Seated Dumbbell Hammer Curl", sets:"3", reps:"10-12", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Neutral grip is ideal for tennis elbow." },
+        { id:"p1_t_9", num:"9", name:"Supinated Dumbbell Curl", sets:"3", reps:"10-12", tempo:"2-0-1-1", rest:"60s", tag:"replaces", tagText:"Replaces: EZ-Bar Reverse Curl", note:"Fully supinated grip — supination is OPPOSITE of aggravating motion." },
+        { id:"p1_t_10", num:"10", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1–2kg. Lift slowly (1s), lower VERY slowly (4s)." }
+      ],
+      recovery: ["Lat Stretch — 2 x 30s each side","Bicep Wall Stretch — 2 x 30s each arm","Neck Stretch — 2 x 30s each side","Wrist Extensor Stretch — 2 x 30s each arm","ICE elbow — 10–15 minutes"]
+    },
+    {
+      day: "Wednesday", focus: "Legs & Shoulders",
+      warmup: [
+        "Bodyweight Squats — 2 x 15",
+        "Leg Swings — 1 x 10 each direction",
+        "Hip Circles — 1 x 10 each direction",
+        "Shoulder Dislocates — 2 x 10",
+        "Light Lateral Raises activation — 2 x 15",
+        "Wrist Extensor Stretch — 1 x 30s each arm"
+      ],
+      exercises: [
+        { id:"p1_w_1", num:"1", name:"Standing Dumbbell Lateral Raise (Strict)", sets:"6", reps:"12-15", tempo:"2-0-1-2", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Neutral grip, shoulder dominant." },
+        { id:"p1_w_2", num:"2", name:"Single-Arm Cable Lateral Raise", sets:"4", reps:"12-15 each", tempo:"2-0-1-2", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Single handle, neutral grip." },
+        { id:"p1_w_3", num:"3", name:"Seated Dumbbell Shoulder Press — Neutral/Hammer Grip", sets:"4", reps:"8-10", tempo:"3-0-1-0", rest:"90s", tag:"modified", tagText:"Modified: Neutral grip (palms inward)", note:"Do NOT lock out overhead." },
+        { id:"p1_w_4", num:"4", name:"Rear Delt Dumbbell Fly", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Neutral grip, shoulder dominant." },
+        { id:"p1_w_5", num:"5", name:"Dumbbell Shrug — Neutral Grip", sets:"3", reps:"15-20", tempo:"2-2-1-0", rest:"60s", tag:"unchanged", tagText:"Unchanged — palms face body naturally", note:"Trap reinforcement work." },
+        { id:"p1_w_6", num:"6", name:"Cable Upright Row — Rope Attachment", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"modified", tagText:"Modified: Rope replaces straight bar", note:"Rope allows more neutral wrist position. Elbows lead — do not pull past shoulder height." },
+        { id:"p1_w_7", num:"7", name:"Goblet Squat or Leg Press", sets:"4", reps:"8-10", tempo:"3-0-1-0", rest:"150s", tag:"replaces", tagText:"Replaces: Barbell Back Squat", note:"Goblet Squat: single DB held at chest, neutral grip. Leg Press: zero grip involvement — ideal for elbow recovery. If barbell squat preferred: use wrist wraps + reduce load 20%." },
+        { id:"p1_w_8", num:"8", name:"Dumbbell Romanian Deadlift — Neutral Grip", sets:"4", reps:"8-10", tempo:"3-0-1-0", rest:"150s", tag:"replaces", tagText:"Replaces: Barbell Romanian Deadlift", note:"DB held with palms facing body — neutral throughout. Same hamstring/glute stimulus, zero wrist extension load." },
+        { id:"p1_w_9", num:"9", name:"Dumbbell Walking Lunges", sets:"3", reps:"10-12 each", tempo:"2-0-1-0", rest:"90s", tag:"unchanged", tagText:"Unchanged", note:"Neutral grip naturally." },
+        { id:"p1_w_10", num:"10", name:"Seated Calf Raise Machine", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"No grip involvement." },
+        { id:"p1_w_11", num:"11", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1–2kg." }
+      ],
+      recovery: ["Pigeon Pose — 2 x 30s each side","Lying Hamstring Stretch — 2 x 30s each leg","Shoulder Stretch — 2 x 30s each arm","Wrist Extensor Stretch — 2 x 30s each arm","ICE elbow — 10–15 minutes"]
+    },
+    {
+      day: "Thursday", focus: "Arms & Core",
+      warmup: [
+        "Wrist Circles — 2 x 10 each direction",
+        "Arm Circles — 2 x 10 each direction",
+        "Plank — 2 x 30s",
+        "Light Band Curls (supinated) and Rope Pushdowns — 1 x 20 each",
+        "Wrist Extensor Stretch — 1 x 30s each arm",
+        "Pronation / Supination with 1kg DB — 1 x 15 each arm"
+      ],
+      exercises: [
+        { id:"p1_th_1", num:"1", name:"Supinated Dumbbell Curl", sets:"3", reps:"10-12", tempo:"2-0-1-1", rest:"90s", tag:"replaces", tagText:"Replaces: EZ-Bar Curl", note:"Fully supinated = safe position. EZ-bar semi-pronated grip stresses lateral epicondyle." },
+        { id:"p1_th_2", num:"2", name:"60° Incline Dumbbell Curl", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Long head stretch, supinated grip is fine. Keep load moderate." },
+        { id:"p1_th_3", num:"3", name:"Concentration Curl", sets:"3", reps:"12 each", tempo:"2-1-2-0", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Supinated, controlled, low forearm stress." },
+        { id:"p1_th_4", num:"4", name:"Rope Cable Pushdown — Neutral Grip", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"90s", tag:"replaces", tagText:"Replaces: Lying EZ-Bar Tricep Extension (Skull Crusher)", note:"Skull crusher takes elbow to full flexion under load — direct lateral epicondyle compression." },
+        { id:"p1_th_5", num:"5", name:"Dumbbell Tricep Kickback", sets:"3", reps:"12-15 each", tempo:"2-0-1-2", rest:"60s", tag:"replaces", tagText:"Replaces: Rope Overhead Tricep Extension", note:"Overhead position under load stresses lateral epicondyle. Elbow pinned at 90° — ONLY forearm moves." },
+        { id:"p1_th_6", num:"6", name:"Rope Pushdown (Second Set — Lateral Head Focus)", sets:"3", reps:"15", tempo:"2-0-1-1", rest:"60s", tag:"replaces", tagText:"Replaces: V-Bar Pushdown", note:"Same lateral head stimulus as V-bar, zero epicondyle load." },
+        { id:"p1_th_7", num:"7", name:"Dumbbell Wrist Curl — Palm Up (Flexion)", sets:"3", reps:"15-20", tempo:"2-0-1-1", rest:"45s", tag:"modified", tagText:"Modified: DB instead of barbell", note:"Palm-up wrist flexion = SAFE — trains flexors, not the aggravated extensors. Use 4–8kg dumbbell." },
+        { id:"p1_th_8", num:"8", name:"Eccentric Wrist Extension — Rehabilitation Protocol", sets:"3", reps:"10 each", tempo:"1-0-4-0", rest:"30s", tag:"replaces", tagText:"Replaces: Barbell Reverse Wrist Curl", note:"Reverse wrist curl = the exact motion causing lateral epicondylitis. Lift wrist (1s), lower VERY slowly (4s). Load: 1–2kg. This IS the treatment." },
+        { id:"p1_th_9", num:"9", name:"Farmer's Carry — Reduced Load", sets:"3", reps:"30 yards", tempo:"-", rest:"60s", tag:"modified", tagText:"Modified: 40–50% of planned weight, wrist wraps", note:"Sustained heavy grip aggravates lateral epicondyle — keep moderate." },
+        { id:"p1_th_10", num:"10", name:"Weighted Plank", sets:"3", reps:"45-60s hold", tempo:"-", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Forearms on floor, no grip load." },
+        { id:"p1_th_11", num:"11", name:"Lying Leg Raise (Flat or Bench)", sets:"3", reps:"12-15", tempo:"2-0-1-0", rest:"60s", tag:"replaces", tagText:"Replaces: Hanging Leg Raise", note:"Hanging from bar = sustained overhand grip = epicondyle load. Hands flat on bench surface beside hips — zero grip demand." },
+        { id:"p1_th_12", num:"12", name:"Cable Woodchoppers", sets:"3", reps:"12 each side", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Controlled cable, neutral single handle." },
+        { id:"p1_th_13", num:"13", name:"Eccentric Wrist Extension — Additional Finisher", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1–2kg." }
+      ],
+      recovery: ["Child's Pose — 2 x 30s","Wrist Extensor Stretch — 2 x 30s each arm","Forearm Flexor Stretch — 2 x 30s each arm","ICE elbow — 10–15 minutes"]
+    },
+    {
+      day: "Saturday", focus: "Arm Specialization",
+      warmup: [
+        "Wrist Circles — 2 x 10 each direction",
+        "Band Pull-Aparts — 2 x 15",
+        "Light Supinated DB Curls — 2 x 15",
+        "Rope Pushdowns — 2 x 15",
+        "Wrist Extensor Stretch — 1 x 30s each arm",
+        "Pronation / Supination with 1kg DB — 1 x 15 each arm"
+      ],
+      exercises: [
+        { id:"p1_s_1", num:"1", name:"Dumbbell Preacher Curl — Supinated Grip", sets:"4", reps:"10-12", tempo:"3-0-1-1", rest:"90s", tag:"replaces", tagText:"Replaces: EZ-Bar Preacher Curl", note:"Use preacher bench + single dumbbell or cable preacher attachment. Fully supinated throughout. EZ-bar semi-pronated at peak = maximum lateral epicondyle compression." },
+        { id:"p1_s_2", num:"2", name:"Neutral Grip Close Dumbbell Floor Press", sets:"4", reps:"10-12", tempo:"3-0-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Close-Grip Bench Press", note:"DB touching each other, palms facing, floor limits ROM to 90°. Reduce load vs barbell close-grip equivalent." },
+        { id:"p1_s_3", num:"3", name:"60° Incline Dumbbell Curl", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Supinated, long head peak builder. Higher volume than Thursday (4 vs 3 sets)." },
+        { id:"p1_s_4", num:"4", name:"Rope Pushdown", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"replaces", tagText:"Replaces: Overhead Rope Tricep Extension", note:"Overhead position under load = lateral epicondyle aggravation." },
+        { id:"p1_s_5", num:"5", name:"Dumbbell Hammer Curl", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Neutral grip — ideal for tennis elbow." },
+        { id:"p1_s_6", num:"6", name:"Single-Arm Cable Tricep Kickback", sets:"3", reps:"12-15 each", tempo:"2-0-1-2", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Elbow at 90°, neutral, safe." },
+        { id:"p1_s_7", num:"7", name:"Dumbbell Wrist Curl — Palm Up", sets:"3", reps:"15-20", tempo:"2-0-1-1", rest:"45s", tag:"modified", tagText:"Modified: DB, reduced load", note:"Therapeutic flexor strengthening — supports tendon balance." },
+        { id:"p1_s_8", num:"8", name:"Supinated Dumbbell Curl — Additional Set", sets:"3", reps:"12-15", tempo:"2-0-1-1", rest:"45s", tag:"replaces", tagText:"Replaces: Reverse Barbell Curl", note:"Reverse barbell curl = pronated = most aggravating forearm movement for lateral epicondylitis." },
+        { id:"p1_s_9", num:"9", name:"Farmer's Carry — Moderate Weight Only", sets:"3", reps:"40 yards", tempo:"-", rest:"60s", tag:"modified", tagText:"Modified: Remove HEAVY — 40–50% load", note:"Wrist wraps recommended for support." },
+        { id:"p1_s_10", num:"10", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1–2kg." }
+      ],
+      recovery: ["Forearm Extensor Stretch — 2 x 30s each arm","Bicep Stretch — 2 x 30s each arm","Tricep Stretch — 2 x 30s each arm","ICE elbow — 10–15 minutes"]
+    }
+  ],
+  2: [
+    {
+      day: "Monday", focus: "Chest & Triceps Hypertrophy",
+      warmup: [
+        "Band Pull-Aparts — 2 x 15",
+        "Wide-Hand Modified Incline Push-Up — 2 x 10",
+        "Arm Circles — 2 x 10 each direction",
+        "Scapular Push-Ups — 1 x 15",
+        "Wrist Extensor Stretch — 1 x 30s each arm",
+        "Pronation / Supination with 1kg DB — 1 x 15 each arm"
+      ],
+      exercises: [
+        { id:"p2_m_1", num:"1", name:"Neutral Grip Incline Dumbbell Press (30–45°)", sets:"5", reps:"8-10", tempo:"3-0-1-0", rest:"100s", tag:"replaces", tagText:"Replaces: Incline Barbell Bench Press", note:"Progress weight every session — same as Phase 1 but heavier. Palms face each other, no lock-out." },
+        { id:"p2_m_2", num:"2", name:"45° Incline Dumbbell Press — Neutral/Hammer Grip", sets:"5", reps:"10-12", tempo:"3-0-1-0", rest:"90s", tag:"modified", tagText:"Modified: Increased to 5 sets vs Phase 1", note:"Neutral grip maintained." },
+        { id:"p2_m_3", num:"3", name:"Incline Dumbbell Fly", sets:"4", reps:"12-15", tempo:"3-0-1-1", rest:"75s", tag:"unchanged", tagText:"Unchanged", note:"Shoulder adduction, minimal elbow load." },
+        { id:"p2_m_4", num:"4", name:"Flat Dumbbell Floor Press — Neutral Grip (DROP SET)", sets:"4", reps:"10-12", tempo:"3-0-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Flat DB Press on bench", note:"Final set: DROP SET — reduce weight 20%, continue to failure. Safe with floor press neutral grip." },
+        { id:"p2_m_5", num:"5", name:"Pec Deck Fly / Cable Crossover (DROP SET)", sets:"4", reps:"12-15", tempo:"2-0-1-2", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Final set: DROP SET preserved. Minimal elbow load." },
+        { id:"p2_m_6", num:"6", name:"Neutral Grip Seated Dumbbell Press", sets:"4", reps:"10-12", tempo:"3-0-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Seated Arnold Press", note:"Arnold press involves rotation through pronated position at bottom — stresses lateral epicondyle. Palms facing inward throughout, no lock-out." },
+        { id:"p2_m_7a", num:"7A", name:"Rope Cable Pushdown — Neutral Grip (SUPERSET)", sets:"4", reps:"10-12", tempo:"2-0-1-1", rest:"0s → into 7B", tag:"replaces", tagText:"Replaces: Skull Crusher", note:"Into 7B with no rest. Skull crusher = full elbow flexion under load." },
+        { id:"p2_m_7b", num:"7B", name:"Neutral Grip DB Floor Press — Close Grip (SUPERSET)", sets:"4", reps:"10-12", tempo:"3-0-1-0", rest:"75s", tag:"replaces", tagText:"Replaces: Close-Grip Bench Press", note:"DB touching, palms facing — floor limits ROM. Same mechanical drop-set superset concept preserved." },
+        { id:"p2_m_8", num:"8", name:"Single-Arm Cable Pushdown — Rope Attachment", sets:"3", reps:"12-15 each", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Neutral grip." },
+        { id:"p2_m_9", num:"9", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1.5–2.5kg (slight increase from Phase 1 as tolerance improves)." }
+      ],
+      recovery: ["Wrist Extensor Stretch — 2 x 30s each arm","Pec Doorjamb Stretch — 2 x 30s each side","ICE elbow — 10–15 minutes"]
+    },
+    {
+      day: "Tuesday", focus: "Back, Biceps & Traps Hypertrophy",
+      warmup: [
+        "Band Pull-Aparts — 2 x 15",
+        "Hanging Scapular Depressions (neutral grip) — 2 x 10",
+        "Cat-Cow — 2 x 10",
+        "Light Face Pulls — 1 x 20",
+        "Wrist Extensor Stretch — 1 x 30s each arm"
+      ],
+      exercises: [
+        { id:"p2_t_1", num:"1", name:"Neutral Grip Pull-Up (Weighted)", sets:"5", reps:"8-10", tempo:"3-0-1-0", rest:"100s", tag:"replaces", tagText:"Replaces: Wide Grip Pull-Up", note:"Add weight belt — progress from Phase 1. If neutral bar unavailable: Neutral Grip Lat Pulldown with weight." },
+        { id:"p2_t_2", num:"2", name:"Straight Arm Cable Pulldown", sets:"5", reps:"12-15", tempo:"2-0-1-1", rest:"75s", tag:"unchanged", tagText:"Unchanged — increased to 5 sets", note:"" },
+        { id:"p2_t_3", num:"3", name:"Neutral Grip Lat Pulldown", sets:"4", reps:"10-12", tempo:"3-0-1-1", rest:"90s", tag:"modified", tagText:"Modified: Neutral/close grip attachment", note:"Same lat width stimulus — zero wrist extension load." },
+        { id:"p2_t_4", num:"4", name:"Dumbbell Shrug — Neutral Grip", sets:"5", reps:"10-12", tempo:"2-2-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Barbell Shrug — increased to 5 sets", note:"Add weight vs Phase 1." },
+        { id:"p2_t_5", num:"5", name:"Trap Bar Rack Pull / Dumbbell Rack Pull", sets:"4", reps:"6-8", tempo:"2-0-1-0", rest:"120s", tag:"replaces", tagText:"Replaces: Barbell Rack Pull — increased to 4 sets", note:"Trap bar = neutral grip + lifting straps." },
+        { id:"p2_t_6", num:"6", name:"Chest-Supported T-Bar Row — Neutral Handles", sets:"4", reps:"8-10", tempo:"3-0-1-1", rest:"100s", tag:"modified", tagText:"Modified: Ensure neutral grip attachment", note:"If neutral grip handles available. Not wide bar." },
+        { id:"p2_t_7", num:"7", name:"Single-Arm Dumbbell Row", sets:"4", reps:"10-12 each", tempo:"2-0-1-1", rest:"90s", tag:"unchanged", tagText:"Unchanged", note:"" },
+        { id:"p2_t_8", num:"8", name:"Rope Face Pulls", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"" },
+        { id:"p2_t_9a", num:"9A", name:"Supinated Dumbbell Curl (SUPERSET)", sets:"4", reps:"10-12", tempo:"2-0-1-1", rest:"0s → into 9B", tag:"replaces", tagText:"Replaces: EZ-Bar Curl", note:"Into 9B with no rest." },
+        { id:"p2_t_9b", num:"9B", name:"60° Incline Dumbbell Curl (SUPERSET)", sets:"4", reps:"10-12", tempo:"2-0-1-1", rest:"75s", tag:"unchanged", tagText:"Unchanged", note:"Superset preserved with safe substitution." },
+        { id:"p2_t_10", num:"10", name:"Cable Curl — Supinated, Peak Hold", sets:"3", reps:"12", tempo:"2-2-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Hold 2s at top." },
+        { id:"p2_t_11", num:"11", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1.5–2.5kg." }
+      ],
+      recovery: ["Lat Stretch — 2 x 30s each side","Wrist Extensor Stretch — 2 x 30s each arm","Neck Stretch — 2 x 30s each side","ICE elbow — 10–15 minutes"]
+    },
+    {
+      day: "Wednesday", focus: "Legs & Shoulders Hypertrophy",
+      warmup: [
+        "Bodyweight Squats — 2 x 15",
+        "Leg Swings — 1 x 10 each direction",
+        "Hip Circles — 1 x 10 each direction",
+        "Shoulder Dislocates — 2 x 10",
+        "Light Lateral Raises activation — 2 x 15",
+        "Wrist Extensor Stretch — 1 x 30s each arm"
+      ],
+      exercises: [
+        { id:"p2_w_1", num:"1", name:"Standing Dumbbell Lateral Raise (DROP SET final 2)", sets:"6", reps:"12-15", tempo:"2-0-1-2", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Final 2 sets: DROP SET preserved. Neutral grip, no elbow load." },
+        { id:"p2_w_2", num:"2", name:"Single-Arm Cable Lateral Raise", sets:"5", reps:"12-15 each", tempo:"2-0-1-2", rest:"60s", tag:"unchanged", tagText:"Unchanged — increased to 5 sets", note:"" },
+        { id:"p2_w_3", num:"3", name:"Seated Dumbbell Shoulder Press — Neutral/Hammer Grip", sets:"5", reps:"8-10", tempo:"3-0-1-0", rest:"90s", tag:"modified", tagText:"Modified: Palms inward — increased to 5 sets", note:"Do NOT lock out overhead." },
+        { id:"p2_w_4", num:"4", name:"Rear Delt Cable Fly", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Neutral handle, shoulder dominant." },
+        { id:"p2_w_5", num:"5", name:"Dumbbell Shrug — Neutral Grip", sets:"4", reps:"15-20", tempo:"2-2-1-0", rest:"60s", tag:"unchanged", tagText:"Unchanged — palms face body naturally", note:"" },
+        { id:"p2_w_6", num:"6", name:"Cable Upright Row — Rope Attachment", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"modified", tagText:"Modified: Rope replaces straight bar", note:"Rope allows neutral wrist position throughout." },
+        { id:"p2_w_7", num:"7", name:"Goblet Squat or Leg Press — Primary Compound", sets:"5", reps:"8-10", tempo:"3-0-1-0", rest:"150s", tag:"replaces", tagText:"Replaces: Barbell Back Squat — increased to 5 sets", note:"Goblet Squat: single DB at chest, or Leg Press for zero grip." },
+        { id:"p2_w_8", num:"8", name:"Dumbbell Romanian Deadlift", sets:"4", reps:"8-10", tempo:"3-0-1-0", rest:"150s", tag:"replaces", tagText:"Replaces: Barbell RDL", note:"DB held palms facing body — neutral grip throughout." },
+        { id:"p2_w_9", num:"9", name:"Leg Press", sets:"4", reps:"10-12", tempo:"3-0-1-0", rest:"120s", tag:"unchanged", tagText:"Unchanged", note:"No grip involvement." },
+        { id:"p2_w_10", num:"10", name:"Dumbbell Walking Lunges", sets:"4", reps:"12 each", tempo:"2-0-1-0", rest:"90s", tag:"unchanged", tagText:"Unchanged — increased to 4 sets", note:"Neutral grip." },
+        { id:"p2_w_11", num:"11", name:"Seated Calf Raise", sets:"4", reps:"12-15", tempo:"2-0-1-2", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"" },
+        { id:"p2_w_12", num:"12", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1.5–2.5kg." }
+      ],
+      recovery: ["Pigeon Pose — 2 x 30s each side","Hamstring Stretch — 2 x 30s each leg","Wrist Extensor Stretch — 2 x 30s each arm","ICE elbow — 10–15 minutes"]
+    },
+    {
+      day: "Thursday", focus: "Arms & Core Hypertrophy",
+      warmup: [
+        "Wrist Circles — 2 x 10 each direction",
+        "Arm Circles — 2 x 10 each direction",
+        "Plank — 2 x 30s",
+        "Light Band Curls (supinated) and Rope Pushdowns — 1 x 20 each",
+        "Wrist Extensor Stretch — 1 x 30s each arm",
+        "Pronation / Supination with 1kg DB — 1 x 15 each arm"
+      ],
+      exercises: [
+        { id:"p2_th_1a", num:"1A", name:"Dumbbell Preacher Curl — Supinated (SUPERSET)", sets:"4", reps:"10-12", tempo:"3-0-1-1", rest:"0s → into 1B", tag:"replaces", tagText:"Replaces: EZ-Bar Preacher Curl", note:"Into 1B with no rest. EZ-bar semi-pronated at peak = maximum lateral epicondyle compression." },
+        { id:"p2_th_1b", num:"1B", name:"60° Incline Dumbbell Curl (SUPERSET)", sets:"4", reps:"10-12", tempo:"2-0-1-1", rest:"75s", tag:"unchanged", tagText:"Unchanged", note:"Superset preserved with safe substitution." },
+        { id:"p2_th_2", num:"2", name:"Cable Curl — Supinated, Peak Hold", sets:"3", reps:"12-15", tempo:"2-2-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Hold 2s at top." },
+        { id:"p2_th_3a", num:"3A", name:"Rope Cable Pushdown — Neutral (SUPERSET)", sets:"4", reps:"10-12", tempo:"2-0-1-1", rest:"0s → into 3B", tag:"replaces", tagText:"Replaces: Lying EZ-Bar Tricep Extension", note:"Into 3B with no rest." },
+        { id:"p2_th_3b", num:"3B", name:"Dumbbell Tricep Kickback (SUPERSET)", sets:"4", reps:"12 each", tempo:"2-0-1-2", rest:"75s", tag:"replaces", tagText:"Replaces: Rope Overhead Extension", note:"Elbow pinned at 90° — only forearm moves." },
+        { id:"p2_th_4", num:"4", name:"Rope Pushdown — DROP SET Every Set", sets:"3", reps:"15 + drop", tempo:"2-0-1-1", rest:"60s", tag:"replaces", tagText:"Replaces: V-Bar Pushdown Drop Sets", note:"Drop set structure preserved — neutral rope substitution." },
+        { id:"p2_th_5", num:"5", name:"Dumbbell Wrist Curl — Palm Up", sets:"4", reps:"15-20", tempo:"2-0-1-1", rest:"45s", tag:"modified", tagText:"Modified: Increased to 4 sets", note:"Flexor strengthening is safe." },
+        { id:"p2_th_6", num:"6", name:"Eccentric Wrist Extension — Therapeutic Protocol", sets:"4", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"replaces", tagText:"Replaces: Barbell Reverse Wrist Curl — increased to 4 sets", note:"Load: 1.5–2kg. This is your primary rehab movement." },
+        { id:"p2_th_7", num:"7", name:"Farmer's Carry — Moderate Weight", sets:"4", reps:"35 yards", tempo:"-", rest:"60s", tag:"modified", tagText:"Modified: 40–50% load, wrist wraps", note:"" },
+        { id:"p2_th_8", num:"8", name:"Weighted Plank", sets:"3", reps:"60s hold", tempo:"-", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"" },
+        { id:"p2_th_9", num:"9", name:"Lying Leg Raise or Captain's Chair", sets:"4", reps:"15", tempo:"2-0-1-0", rest:"60s", tag:"replaces", tagText:"Replaces: Hanging Leg Raise", note:"Hanging = grip load on epicondyle." },
+        { id:"p2_th_10", num:"10", name:"Cable Woodchoppers", sets:"3", reps:"12 each side", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"" },
+        { id:"p2_th_11", num:"11", name:"Swiss Ball Rollout or Ab Wheel + Wrist Wraps", sets:"3", reps:"10", tempo:"3-0-1-0", rest:"60s", tag:"modified", tagText:"Modified: Swiss ball or wraps", note:"Swiss ball: forearms on ball, roll out — zero grip demand. OR ab wheel with wrist wraps to reduce joint load." },
+        { id:"p2_th_12", num:"12", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 1.5–2.5kg." }
+      ],
+      recovery: ["Child's Pose — 2 x 30s","Wrist Extensor Stretch — 2 x 30s each arm","Forearm Flexor Stretch — 2 x 30s each arm","ICE elbow — 10–15 minutes"]
+    },
+    {
+      day: "Saturday", focus: "Arm Specialization Hypertrophy",
+      warmup: [
+        "Wrist Circles — 2 x 10 each direction",
+        "Band Pull-Aparts — 2 x 15",
+        "Light Supinated DB Curls — 2 x 15",
+        "Rope Pushdowns — 2 x 15",
+        "Wrist Extensor Stretch — 1 x 30s each arm",
+        "Pronation / Supination with 1kg DB — 1 x 15 each arm"
+      ],
+      exercises: [
+        { id:"p2_s_1", num:"1", name:"Supinated Dumbbell Curl — Heavy", sets:"5", reps:"8-10", tempo:"3-0-1-1", rest:"90s", tag:"replaces", tagText:"Replaces: Barbell Curl (pronated grip)", note:"Heavy but supinated — safe position." },
+        { id:"p2_s_2", num:"2", name:"Dumbbell Preacher Curl — Supinated", sets:"4", reps:"10-12", tempo:"3-0-1-1", rest:"90s", tag:"replaces", tagText:"Replaces: EZ-Bar Preacher Curl", note:"Fully supinated throughout." },
+        { id:"p2_s_3", num:"3", name:"60° Incline Dumbbell Curl", sets:"4", reps:"12-15", tempo:"2-0-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Supinated, long head peak builder." },
+        { id:"p2_s_4", num:"4", name:"Cable Curl — DROP SET Each Set", sets:"3", reps:"12 + drop", tempo:"2-2-1-1", rest:"60s", tag:"unchanged", tagText:"Unchanged", note:"Supinated attachment, safe." },
+        { id:"p2_s_5", num:"5", name:"Neutral Grip DB Floor Press — Close Grip", sets:"5", reps:"8-10", tempo:"3-0-1-0", rest:"90s", tag:"replaces", tagText:"Replaces: Close-Grip Bench Press", note:"DB touching, palms facing, floor limits ROM — avoids lock-out." },
+        { id:"p2_s_6", num:"6", name:"Rope Cable Pushdown", sets:"4", reps:"10-12", tempo:"2-0-1-1", rest:"90s", tag:"replaces", tagText:"Replaces: Skull Crusher", note:"" },
+        { id:"p2_s_7", num:"7", name:"Dumbbell Tricep Kickback", sets:"3", reps:"12-15 each", tempo:"2-0-1-2", rest:"60s", tag:"replaces", tagText:"Replaces: Rope Overhead Extension", note:"Elbow pinned — only forearm moves." },
+        { id:"p2_s_8", num:"8", name:"Rope Pushdown — DROP SET Each Set", sets:"3", reps:"15 + drop", tempo:"2-0-1-1", rest:"60s", tag:"replaces", tagText:"Replaces: Cable Pushdown straight bar", note:"Drop set structure preserved — neutral rope." },
+        { id:"p2_s_9", num:"9", name:"Dumbbell Wrist Curl — Palm Up", sets:"3", reps:"20", tempo:"2-0-1-1", rest:"45s", tag:"modified", tagText:"Modified from barbell", note:"Flexor work — safe and balancing." },
+        { id:"p2_s_10", num:"10", name:"Dumbbell Hammer Curl — Additional Sets", sets:"3", reps:"15", tempo:"2-0-1-1", rest:"45s", tag:"replaces", tagText:"Replaces: Reverse Barbell Curl (remove entirely)", note:"Neutral grip — brachialis focus." },
+        { id:"p2_s_11", num:"11", name:"Farmer's Carry — Moderate Weight Only", sets:"4", reps:"40 yards", tempo:"-", rest:"60s", tag:"modified", tagText:"Modified: Remove HEAVY — 40–50% load", note:"Wrist wraps throughout." },
+        { id:"p2_s_12", num:"12", name:"Eccentric Wrist Extension — REHAB FINISHER", sets:"3", reps:"10 each arm", tempo:"1-0-4-0", rest:"30s", tag:"rehab", tagText:"Rehab Finisher", note:"Load: 2–3kg (increase as Phase 2 progresses and pain reduces)." }
+      ],
+      recovery: ["Wrist Extensor Stretch — 2 x 30s each arm","Bicep Stretch — 2 x 30s each arm","Tricep Stretch — 2 x 30s each arm","ICE elbow — 10–15 minutes"]
+    }
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// INDEXEDDB — persistent media storage
+// ═══════════════════════════════════════════════════════════════
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('BatmanArkhamDB', 1);
+    req.onupgradeneeded = e => {
+      e.target.result.createObjectStore('media', { keyPath: 'id' });
+    };
+    req.onsuccess = e => { db = e.target.result; res(db); };
+    req.onerror = e => rej(e);
+  });
+}
+function dbPut(obj) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction('media', 'readwrite');
+    tx.objectStore('media').put(obj).onsuccess = () => res();
+    tx.onerror = e => rej(e);
+  });
+}
+function dbGetAll() {
+  return new Promise((res, rej) => {
+    const tx = db.transaction('media', 'readonly');
+    const req = tx.objectStore('media').getAll();
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = e => rej(e);
+  });
+}
+function dbDelete(id) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction('media', 'readwrite');
+    tx.objectStore('media').delete(id).onsuccess = () => res();
+    tx.onerror = e => rej(e);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════════════════════
+let currentPhase = 1;
+let mediaCache = {}; // { exerciseId: [{id, type, data}] }
+let openCards = {};
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+openDB().then(() => {
+  return dbGetAll();
+}).then(allMedia => {
+  allMedia.forEach(item => {
+    if (!mediaCache[item.exerciseId]) mediaCache[item.exerciseId] = [];
+    mediaCache[item.exerciseId].push(item);
+  });
+  renderSessions();
+  updateStorageInfo();
+}).catch(err => {
+  console.error('DB error:', err);
+  renderSessions();
+});
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════
+function setPhase(phase, el) {
+  currentPhase = phase;
+  document.querySelectorAll('.phase-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  openCards = {};
+  renderSessions();
+}
+
+function renderSessions() {
+  const container = document.getElementById('sessions-container');
+  const sessions = PROGRAMME[currentPhase];
+  container.innerHTML = sessions.map((session, si) => `
+    <div class="session-label">Session ${si+1} of 5</div>
+    <div class="day-chip">${session.day}</div>
+    <div class="card">
+      <div class="card-header" onclick="toggleCard('session-${si}')">
+        <div>
+          <div class="card-title">${session.focus}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">${session.exercises.length} exercises</div>
+        </div>
+        <span class="card-badge">${session.day}</span>
+        <svg class="chevron ${openCards['session-'+si]?'open':''}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="card-body ${openCards['session-'+si]?'open':''}" id="card-session-${si}">
+        ${renderWarmup(session.warmup, si)}
+        <div style="margin-top:8px">
+          ${session.exercises.map(ex => renderExercise(ex)).join('')}
+        </div>
+        ${renderRecovery(session.recovery)}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderWarmup(warmup, si) {
+  return `
+    <div class="section-title" style="margin-top:0">Warm-Up</div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-header" style="padding:10px 14px" onclick="toggleCard('wu-${si}')">
+        <div class="card-title" style="font-size:13px">🔥 Warm-Up Protocol</div>
+        <svg class="chevron ${openCards['wu-'+si]?'open':''}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="card-body ${openCards['wu-'+si]?'open':''}" id="card-wu-${si}" style="padding:8px 14px 12px">
+        ${warmup.map(w => `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)">${w}</div>`).join('')}
+      </div>
+    </div>
+    <div class="section-title">Exercises</div>
+  `;
+}
+
+function renderExercise(ex) {
+  const tagClass = ex.tag === 'modified' ? 'tag-modified' : ex.tag === 'replaces' ? 'tag-replaces' : ex.tag === 'rehab' ? 'tag-rehab' : 'tag-unchanged';
+  const media = mediaCache[ex.id] || [];
+  return `
+    <div class="exercise-item" id="ex-${ex.id}">
+      <div class="exercise-header" onclick="toggleExercise('${ex.id}')">
+        <div class="ex-num">${ex.num}</div>
+        <div style="flex:1">
+          <div class="ex-name">${ex.name}</div>
+          <div>
+            <span class="ex-tag ${tagClass}">${ex.tagText}</span>
+          </div>
+          <div class="ex-meta">${ex.sets} sets · ${ex.reps} reps · Rest: ${ex.rest}${media.length > 0 ? ` · <span style="color:var(--accent)">📎 ${media.length} media</span>` : ''}</div>
+        </div>
+        <svg class="chevron ${openCards['ex-'+ex.id]?'open':''}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="exercise-detail ${openCards['ex-'+ex.id]?'open':''}" id="detail-${ex.id}">
+        <div class="detail-grid">
+          <div class="detail-cell"><div class="detail-cell-label">Sets</div><div class="detail-cell-val">${ex.sets}</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Reps</div><div class="detail-cell-val">${ex.reps}</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Tempo</div><div class="detail-cell-val">${ex.tempo}</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Rest</div><div class="detail-cell-val">${ex.rest}</div></div>
+        </div>
+        ${ex.note ? `<div class="detail-note">${ex.note}</div>` : ''}
+        <div class="media-section">
+          <div class="media-section-title">📎 Exercise Media</div>
+          <div class="media-grid" id="media-grid-${ex.id}">
+            ${renderMediaThumbs(ex.id)}
+          </div>
+          <label class="upload-btn" for="file-${ex.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload Image or Video
+          </label>
+          <input type="file" id="file-${ex.id}" accept="image/*,video/*" multiple onchange="handleUpload('${ex.id}', this)">
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMediaThumbs(exId) {
+  const media = mediaCache[exId] || [];
+  if (media.length === 0) return '';
+  return media.map(m => {
+    if (m.type === 'image') {
+      return `<div class="media-thumb" onclick="viewMedia('${m.id}','image','${exId}')">
+        <img src="${m.data}" loading="lazy">
+        <button class="media-thumb-del" onclick="deleteMedia(event,'${m.id}','${exId}')">✕</button>
+      </div>`;
+    } else {
+      return `<div class="media-thumb" onclick="viewMedia('${m.id}','video','${exId}')">
+        <video src="${m.data}" muted playsinline></video>
+        <div class="media-thumb-play"><svg width="20" height="20" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+        <button class="media-thumb-del" onclick="deleteMedia(event,'${m.id}','${exId}')">✕</button>
+      </div>`;
+    }
+  }).join('');
+}
+
+function renderRecovery(recovery) {
+  return `
+    <div class="section-title" style="margin-top:14px">Recovery</div>
+    <div style="background:var(--bg);border-radius:8px;padding:4px 10px">
+      ${recovery.map(r => `<div class="recovery-item"><span>🔄 ${r}</span></div>`).join('')}
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOGGLES
+// ═══════════════════════════════════════════════════════════════
+function toggleCard(id) {
+  openCards[id] = !openCards[id];
+  const body = document.getElementById('card-' + id);
+  const header = body.previousElementSibling;
+  if (body) body.classList.toggle('open', openCards[id]);
+  const chevron = header ? header.querySelector('.chevron') : null;
+  if (chevron) chevron.classList.toggle('open', openCards[id]);
+}
+
+function toggleExercise(exId) {
+  const key = 'ex-' + exId;
+  openCards[key] = !openCards[key];
+  const detail = document.getElementById('detail-' + exId);
+  const header = detail ? detail.previousElementSibling : null;
+  if (detail) detail.classList.toggle('open', openCards[key]);
+  const chevron = header ? header.querySelector('.chevron') : null;
+  if (chevron) chevron.classList.toggle('open', openCards[key]);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MEDIA UPLOAD
+// ═══════════════════════════════════════════════════════════════
+async function handleUpload(exId, input) {
+  const files = Array.from(input.files);
+  if (!files.length) return;
+  for (const file of files) {
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+    if (!isVideo && !isImage) { showToast('Unsupported file type'); continue; }
+    const data = await readFileAsDataURL(file, isImage);
+    const item = { id: exId + '_' + Date.now() + '_' + Math.random().toString(36).substr(2,5), exerciseId: exId, type: isVideo ? 'video' : 'image', data };
+    await dbPut(item);
+    if (!mediaCache[exId]) mediaCache[exId] = [];
+    mediaCache[exId].push(item);
+    refreshMediaGrid(exId);
+    showToast('Media saved ✓');
+  }
+  input.value = '';
+  updateStorageInfo();
+}
+
+function readFileAsDataURL(file, isImage) {
+  return new Promise(res => {
+    if (isImage) {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const max = 1080;
+        let w = img.width, h = img.height;
+        if (w > max || h > max) { const r = Math.min(max/w, max/h); w = Math.round(w*r); h = Math.round(h*r); }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        res(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = url;
+    } else {
+      const reader = new FileReader();
+      reader.onload = e => res(e.target.result);
+      reader.readAsDataURL(file);
+    }
+  });
+}
+
+function refreshMediaGrid(exId) {
+  const grid = document.getElementById('media-grid-' + exId);
+  if (grid) grid.innerHTML = renderMediaThumbs(exId);
+  // update meta line
+  const exEl = document.getElementById('ex-' + exId);
+  if (exEl) {
+    const metaEl = exEl.querySelector('.ex-meta');
+    if (metaEl) {
+      const ex = findExercise(exId);
+      const media = mediaCache[exId] || [];
+      if (ex) metaEl.innerHTML = `${ex.sets} sets · ${ex.reps} reps · Rest: ${ex.rest}${media.length > 0 ? ` · <span style="color:var(--accent)">📎 ${media.length} media</span>` : ''}`;
+    }
+  }
+}
+
+function findExercise(exId) {
+  for (const phase of Object.values(PROGRAMME)) {
+    for (const session of phase) {
+      const found = session.exercises.find(e => e.id === exId);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+async function deleteMedia(e, mediaId, exId) {
+  e.stopPropagation();
+  await dbDelete(mediaId);
+  mediaCache[exId] = (mediaCache[exId] || []).filter(m => m.id !== mediaId);
+  refreshMediaGrid(exId);
+  showToast('Media removed');
+  updateStorageInfo();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MEDIA VIEWER
+// ═══════════════════════════════════════════════════════════════
+function viewMedia(mediaId, type, exId) {
+  const item = (mediaCache[exId] || []).find(m => m.id === mediaId);
+  if (!item) return;
+  const inner = document.getElementById('modal-inner');
+  if (type === 'image') {
+    inner.innerHTML = `<img src="${item.data}">`;
+  } else {
+    inner.innerHTML = `<video src="${item.data}" controls autoplay playsinline style="max-width:100%;max-height:85vh;border-radius:8px"></video>`;
+  }
+  document.getElementById('media-modal').classList.add('open');
+}
+function closeModal(e) { if (e.target === document.getElementById('media-modal')) closeMediaModal(); }
+function closeMediaModal() {
+  const inner = document.getElementById('modal-inner');
+  inner.innerHTML = '';
+  document.getElementById('media-modal').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════════════════
+function doSearch(query) {
+  const container = document.getElementById('search-results');
+  if (!query.trim()) { container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div>Search across all exercises in both phases</div>'; return; }
+  const q = query.toLowerCase();
+  let results = [];
+  for (const [phase, sessions] of Object.entries(PROGRAMME)) {
+    for (const session of sessions) {
+      for (const ex of session.exercises) {
+        if (ex.name.toLowerCase().includes(q) || ex.note.toLowerCase().includes(q) || ex.tagText.toLowerCase().includes(q)) {
+          results.push({ phase, session, ex });
+        }
+      }
+    }
+  }
+  if (!results.length) { container.innerHTML = '<div class="empty-state"><div class="icon">😶</div>No exercises found</div>'; return; }
+  container.innerHTML = results.map(r => {
+    const tagClass = r.ex.tag === 'modified' ? 'tag-modified' : r.ex.tag === 'replaces' ? 'tag-replaces' : r.ex.tag === 'rehab' ? 'tag-rehab' : 'tag-unchanged';
+    const media = mediaCache[r.ex.id] || [];
+    return `<div class="exercise-item" style="margin-bottom:8px">
+      <div style="padding:10px 14px">
+        <div style="font-size:10px;color:var(--accent);text-transform:uppercase;margin-bottom:4px">Phase ${r.phase} · ${r.session.day} — ${r.session.focus}</div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">${r.ex.name}</div>
+        <span class="ex-tag ${tagClass}">${r.ex.tagText}</span>
+        <div class="ex-meta" style="margin-top:6px">${r.ex.sets} sets · ${r.ex.reps} reps${media.length > 0 ? ` · <span style="color:var(--accent)">📎 ${media.length} media</span>` : ''}</div>
+        ${r.ex.note ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5">${r.ex.note}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE NAV
+// ═══════════════════════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'search') {
+    setTimeout(() => document.getElementById('search-input').focus(), 100);
+    doSearch(document.getElementById('search-input').value);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════════
+async function clearAllMedia() {
+  if (!confirm('Remove all uploaded media? This cannot be undone.')) return;
+  const all = await dbGetAll();
+  for (const item of all) await dbDelete(item.id);
+  mediaCache = {};
+  renderSessions();
+  showToast('All media cleared');
+  updateStorageInfo();
+}
+
+function exportData() {
+  const data = JSON.stringify({ programme: PROGRAMME, mediaKeys: Object.keys(mediaCache) }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'batman-arkham-programme.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function updateStorageInfo() {
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const est = await navigator.storage.estimate();
+      const used = (est.usage / 1024 / 1024).toFixed(1);
+      const quota = (est.quota / 1024 / 1024 / 1024).toFixed(1);
+      document.getElementById('storage-info').textContent = `${used} MB used of ${quota} GB available`;
+    }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SERVICE WORKER REGISTRATION
+// ═══════════════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
